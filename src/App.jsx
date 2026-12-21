@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import { useEffect, useState } from "react";
+import { useDebounce } from "react-use";
 import Search from "./Components/Search.jsx";
 import Spinner from "./Components/Spinner.jsx";
 import MovieCard from "./Components/MovieCard.jsx";
@@ -21,6 +22,10 @@ const App = () => {
     const [errorMessage, setErrorMessage] = useState(""); //state for error message
     const [movieList, setMovieList] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [debounceSearchTerm, setDebounceSearchTerm] = useState("");
+
+    //Debounces the search term to prevent making too many requests by waiting for the user to stop typing for 500ms
+    useDebounce(() => setDebounceSearchTerm(searchTerm), 500, [searchTerm]);
 
     const fetchMovies = async (query = "") => {
         setIsLoading(true);
@@ -54,8 +59,8 @@ const App = () => {
     };
 
     useEffect(() => {
-        fetchMovies(searchTerm);
-    }, [searchTerm]);
+        fetchMovies(debounceSearchTerm);
+    }, [debounceSearchTerm]);
 
     return (
         <main>
