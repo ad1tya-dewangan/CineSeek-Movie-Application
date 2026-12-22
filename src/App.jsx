@@ -4,7 +4,7 @@ import { useDebounce } from "react-use";
 import Search from "./Components/Search.jsx";
 import Spinner from "./Components/Spinner.jsx";
 import MovieCard from "./Components/MovieCard.jsx";
-import { updateSearchCount } from "./appwrite";
+import { getTrendingMovies, updateSearchCount } from "./appwrite";
 
 const API_BASE_URL = "https://api.themoviedb.org/3";
 
@@ -20,10 +20,15 @@ const API_OPTIONS = {
 
 const App = () => {
     const [searchTerm, setSearchTerm] = useState(""); //state for search bar input
+    const [debounceSearchTerm, setDebounceSearchTerm] = useState("");
+
+    const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState(""); //state for error message
     const [movieList, setMovieList] = useState([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [debounceSearchTerm, setDebounceSearchTerm] = useState("");
+
+    const [trendingMovies, setTrendingMovies] = useState([]);
+    const [errorMessageTrending, setErrorMessageTrending] = useState("");
+    const [isLaodingTrending, setIsLaodingTrending] = useState(false);
 
     //Debounces the search term to prevent making too many requests by waiting for the user to stop typing for 500ms
     useDebounce(() => setDebounceSearchTerm(searchTerm), 500, [searchTerm]);
@@ -57,15 +62,34 @@ const App = () => {
             }
         } catch (error) {
             console.error(`Error fetching movies: ${error}`);
-            setErrorMessage("Error fetching movies. Please try again later");
+            setErrorMessage("Error fetching movies. Please try again later.");
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const loadTrendingMovies = async () => {
+        setIsLaodingTrending(true);
+        setErrorMessageTrending("");
+
+        try {
+            const movies = await getTrendingMovies();
+            setTrendingMovies(movies);
+        } catch (error) {
+            console.error(`Error fetching trending movies: ${error}`);
+            setErrorMessageTrending("Error fetching trending movies. Please try again later.");
+        } finally {
+            setIsLaodingTrending(false);
         }
     };
 
     useEffect(() => {
         fetchMovies(debounceSearchTerm);
     }, [debounceSearchTerm]);
+
+    useEffect(() => {
+        loadTrendingMovies();
+    }, []);
 
     return (
         <main>
@@ -79,8 +103,29 @@ const App = () => {
                     </h1>
                     <Search searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
                 </header>
+
+                {trendingMovies.length > 0 && (
+                    <section className="trending">
+                        <h2>Trending Movies</h2>
+                        {isLaodingTrending ? (
+                            <Spinner />
+                        ) : errorMessageTrending ? (
+                            <p className="text-red-500">{errorMessageTrending}</p>
+                        ) : (
+                            <ul>
+                                {trendingMovies.map((movie, index) => (
+                                    <li key={movie.$id}>
+                                        <p>{index + 1}</p>
+                                        <img src={movie.poster_url} alt={movie.title} />
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                )}
+
                 <section className="all-movies">
-                    <h2 className="mt-10">All Movies</h2>
+                    <h2>All Movies</h2>
                     {isLoading ? (
                         <Spinner />
                     ) : errorMessage ? (
